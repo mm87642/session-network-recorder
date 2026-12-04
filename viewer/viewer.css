@@ -43,7 +43,8 @@ td.c-size, td.c-ms { text-align: right; }
 .st-ok { color: var(--ok); } .st-redirect { color: var(--warn); } .st-bad { color: var(--danger); font-weight: 600; }
 .dyn { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--mark); font-size: 11px; }
 
-#detail { width: min(48%, 720px); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+#session.detail-open .c-time, #session.detail-open .c-type, #session.detail-open .c-size { display: none; }
+#detail { width: min(46%, 720px); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 #detail[hidden] { display: none; }
 .detail-head { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 #dTitle { flex: 1; word-break: break-all; }

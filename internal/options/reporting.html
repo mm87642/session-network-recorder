@@ -1,0 +1,33 @@
+  <h2>Report a summary to AI Monitor (optional)</h2>
+  <fieldset>
+    <p class="muted" style="margin:0">Off by default. When on, one short summary is sent after each recording stops.
+      If AI Monitor is slow, down or refuses the key, the recorder works exactly the same; the recording page just says the summary was not reported.</p>
+    <div>
+      <strong>Sent:</strong>
+      <ul>
+        <li>that a recording happened, when, and how long it took;</li>
+        <li>how many requests, API calls, failures, pages and markers it had;</li>
+        <li>if allowed below: the host names called (for example <code>portal.example.com</code>), with a count, failures and average time for each.</li>
+      </ul>
+      <strong>Never sent:</strong> URL paths or query strings, headers, cookies, tokens, request payloads, response bodies, page titles or marker text.
+    </div>
+    <label class="check"><input type="checkbox" id="enabled"> <span>Send a summary after each recording</span></label>
+    <label class="field">AI Monitor address
+      <input id="baseUrl" type="url" placeholder="https://ai-monitor.example.com" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="field">Reporting key
+      <input id="apiKey" type="password" placeholder="at_…" autocomplete="off" spellcheck="false">
+      <span class="muted">Use a personal ingest key made only for this extension. It is kept in this browser profile and sent only to the address above.</span>
+    </label>
+    <label class="check"><input type="checkbox" id="includeHosts"> <span>Include host names in the summary</span></label>
+    <details>
+      <summary>See an example of exactly what is sent</summary>
+      <pre id="preview"></pre>
+    </details>
+  </fieldset>
+  <p class="actions" style="margin-top:12px">
+    <button id="saveReporting" class="primary">Save reporting settings</button>
+    <button id="test">Save and send a test summary</button>
+    <span id="reportStatus" role="status"></span>
+  </p>
+  <script type="module" src="reporting.js"></script>

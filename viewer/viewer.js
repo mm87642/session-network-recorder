@@ -118,14 +118,14 @@ function renderRows() {
   view.shown = shown.filter((e, i) => isRequest(e) || e.kind === 'marker' || (shown[i + 1] && isRequest(shown[i + 1])));
   const start = view.session.startedAt;
   const rows = view.shown.slice(0, MAX_ROWS).map((e) => {
-    if (e.kind === 'marker') return h('tr', { class: 'marker' }, h('td', { colspan: 9, text: `▸ ${e.label}  (${fmtOffset(e.t - start)})` }));
-    if (e.kind === 'nav') return h('tr', { class: 'nav' }, h('td', { colspan: 9, text: `Page: ${e.label}`, title: e.label }));
+    if (e.kind === 'marker') return h('tr', { class: 'marker' }, h('td', { colspan: view.open ? 6 : 9, text: `▸ ${e.label}  (${fmtOffset(e.t - start)})` }));
+    if (e.kind === 'nav') return h('tr', { class: 'nav' }, h('td', { colspan: view.open ? 6 : 9, text: `Page: ${e.label}`, title: e.label }));
     let host = ''; let path = e.url;
     try { const u = new URL(e.url); host = u.host; path = `${u.pathname}${u.search}`; } catch { /* keep the raw url */ }
     const dyn = view.dynamic.get(e.key);
     const box = h('input', { type: 'checkbox', 'aria-label': 'Select', onclick: (ev) => { ev.stopPropagation(); toggle(e.key, ev.target.checked); } });
     box.checked = view.selected.has(e.key);
-    return h('tr', { class: `req${view.open === e.key ? ' on' : ''}`, 'data-key': e.key, onclick: () => { view.open = e.key; markOpen(); renderDetail(); } },
+    return h('tr', { class: `req${view.open === e.key ? ' on' : ''}`, 'data-key': e.key, onclick: () => setOpen(e.key) },
       h('td', { class: 'c-sel' }, box),
       h('td', { class: 'c-n', text: view.step.get(e.key) }),
       h('td', { class: 'c-time', text: fmtOffset(e.t - start) }),
@@ -142,6 +142,13 @@ function renderRows() {
   $('shown').textContent = `${count} shown${view.selected.size ? ` · ${view.selected.size} selected` : ''}${view.shown.length > MAX_ROWS ? ` · first ${MAX_ROWS} rows listed` : ''}`;
   $('noRows').hidden = count > 0;
   $('selectAll').checked = count > 0 && view.shown.filter(isRequest).every((e) => view.selected.has(e.key));
+}
+
+function setOpen(key) {
+  const had = !!view.open;
+  view.open = key;
+  if (had !== !!key) renderRows(); else markOpen();   // marker rows span fewer columns when the panel is open
+  renderDetail();
 }
 
 function markOpen() {
@@ -179,6 +186,7 @@ function block(title, text, copyLabel = 'Copy') {
 function renderDetail() {
   const raw = view.entries.find((e) => e.key === view.open);
   $('detail').hidden = !raw;
+  $('session').classList.toggle('detail-open', !!raw);   // the table drops its minor columns to keep the URL readable
   if (!raw) return;
   const e = $('mask').checked ? redact(raw) : raw;
   $('dTitle').textContent = `${view.step.get(raw.key)}. ${e.method} ${e.url}`;
@@ -269,7 +277,7 @@ document.querySelector('.tabs').addEventListener('click', (ev) => {
   const tab = ev.target?.dataset?.tab;
   if (tab) { view.tab = tab; renderDetail(); }
 });
-$('dClose').addEventListener('click', () => { view.open = null; markOpen(); renderDetail(); });
+$('dClose').addEventListener('click', () => setOpen(null));
 $('mask').addEventListener('change', renderDetail);
 $('export').addEventListener('click', exportNow);
 $('selectAll').addEventListener('change', (ev) => {
@@ -295,12 +303,10 @@ document.addEventListener('keydown', (ev) => {
   const reqs = view.shown.filter(isRequest);
   const i = reqs.findIndex((e) => e.key === view.open);
   const next = ev.key === 'ArrowDown' || ev.key === 'j' ? reqs[i + 1] : ev.key === 'ArrowUp' || ev.key === 'k' ? reqs[i - 1] : null;
-  if (ev.key === 'Escape') { view.open = null; markOpen(); renderDetail(); }
+  if (ev.key === 'Escape') setOpen(null);
   if (!next) return;
   ev.preventDefault();
-  view.open = next.key;
-  markOpen();
-  renderDetail();
+  setOpen(next.key);
   document.querySelector('#rows tr.on')?.scrollIntoView({ block: 'nearest' });
 });
 

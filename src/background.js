@@ -3,10 +3,10 @@
 // It attaches Chrome's debugger to the tab (that is what shows the "started debugging this
 // browser" bar) and listens to the Network domain, because that is the only extension API that
 // gives request bodies, response bodies and the real cookie headers. Everything is written to
-// IndexedDB on this computer; nothing is sent anywhere.
+// IndexedDB on this computer. The public build has no network code at all (see report-hook.js).
 
 import * as db from './db.js';
-import { DEFAULT_REPORTING, buildReport, send } from './reporter.js';
+import { afterRecording } from './report-hook.js';
 
 export const DEFAULT_SETTINGS = { bodies: 'api', maxBodyKB: 1024, followNewTabs: true, reloadOnStart: false };
 
@@ -130,7 +130,7 @@ async function finalize(reason) {
     session.count = r.count;
     session.stopReason = reason;
     await db.putSession(session);
-    reportToAiMonitor(session);   // optional, never waited for, never blocks the recording
+    afterRecording(session).catch(() => {});   // does nothing in the public build; never waited for
   }
   await saveState(true);
   badge(false);
@@ -138,22 +138,6 @@ async function finalize(reason) {
 }
 
 const stop = (reason) => enqueue(() => finalize(reason));
-
-/** Summary only (counts and timings): see reporter.js for exactly what is sent. */
-async function reportToAiMonitor(session) {
-  try {
-    const { reporting } = await chrome.storage.local.get('reporting');
-    const r = { ...DEFAULT_REPORTING, ...(reporting || {}) };
-    if (!r.enabled || !r.baseUrl || !r.apiKey) return;
-    const entries = await db.listEntries(session.id);
-    const version = chrome.runtime.getManifest().version;
-    const result = await send(r, buildReport(session, entries, { includeHosts: r.includeHosts, version }));
-    const fresh = await db.getSession(session.id);
-    if (fresh) { fresh.report = { ...result, at: Date.now() }; await db.putSession(fresh); }
-  } catch (e) {
-    console.warn('[recorder] report failed', e);
-  }
-}
 
 async function addMarker(label) {
   if (!rec) return;
