@@ -51,24 +51,6 @@ The recordings page lists the calls in order, with markers and page changes betw
 The Python script is a starting point, not a finished bot: it replays the calls in order with a
 `requests.Session()`, and marks each dynamic value with a `# DYNAMIC` comment.
 
-## Report a summary to AI Monitor
-
-AI Monitor is where the team sees that recordings are happening. Under **Settings**, enter the AI
-Monitor address and a reporting key; after each recording one short summary is sent. Until an
-address and key are entered, nothing is sent.
-
-- **Sent:** that a recording happened, its duration, and counts of requests, API calls, failures,
-  pages and markers. If you allow it, the host names called, each with a count, failures and
-  average time.
-- **Never sent:** URL paths, query strings, headers, cookies, tokens, payloads, response bodies,
-  page titles or marker text.
-- If AI Monitor is slow, down or rejects the key, recording and export work exactly the same; the
-  recording page says the summary was not reported.
-
-Use a personal ingest key created only for this extension. The code is in `src/reporter.js`
-(the only file that can send anything; the build checks this), and the Settings page shows an
-example of exactly what is sent.
-
 ## Limits
 
 - One recording at a time.
@@ -85,7 +67,7 @@ example of exactly what is sent.
 
 ```
 npm install                 # only needed for the browser test
-npm test                    # unit tests (exports, masking, what the AI Monitor summary contains)
+npm test                    # unit tests (exports, masking, dynamic values)
 CHROME_PATH=/path/to/chromium npm run test:e2e   # records a demo site in a real browser
 npm run build               # builds dist/extension and the zip for the Web Store
 ```
@@ -95,7 +77,6 @@ npm run build               # builds dist/extension and the zip for the Web Stor
 | `src/background.js` | The recorder (service worker, Chrome debugger API) |
 | `src/db.js` | Local storage (IndexedDB) |
 | `src/exporters.js` | HAR, cURL, Python, masking, dynamic values |
-| `src/report-hook.js`, `src/reporter.js` | The AI Monitor summary sent after a recording stops |
 | `store/` | Screenshots for the store listing |
 | `popup/`, `viewer/`, `options/` | Start/Stop, the recordings page, Settings |
 
@@ -106,7 +87,6 @@ npm run build               # builds dist/extension and the zip for the Web Stor
    - `debugger`: read request and response bodies of the tab the person chose to record.
    - `storage`, `unlimitedStorage`: keep recordings on the device.
    - `activeTab`: start on the tab the person clicked the icon in.
-   - optional host access: asked only for the AI Monitor address the person types in Settings.
 3. Link `PRIVACY.md` as the privacy policy, and declare that no data is sold or used for anything
    but the feature.
 

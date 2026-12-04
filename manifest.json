@@ -29,9 +29,6 @@
     "unlimitedStorage",
     "activeTab"
   ],
-  "optional_host_permissions": [
-    "https://*/*"
-  ],
   "options_page": "options/options.html",
   "commands": {
     "toggle-recording": {

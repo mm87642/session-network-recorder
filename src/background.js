@@ -3,11 +3,9 @@
 // It attaches Chrome's debugger to the tab (that is what shows the "started debugging this
 // browser" bar) and listens to the Network domain, because that is the only extension API that
 // gives request bodies, response bodies and the real cookie headers. Everything is written to
-// IndexedDB on this computer. The only thing that can leave it is the optional counts-only
-// summary to AI Monitor (report-hook.js, reporter.js), which is off until the person sets it up.
+// IndexedDB on this computer; nothing is sent anywhere.
 
 import * as db from './db.js';
-import { afterRecording } from './report-hook.js';
 
 export const DEFAULT_SETTINGS = { bodies: 'api', maxBodyKB: 1024, followNewTabs: true, reloadOnStart: false };
 
@@ -131,7 +129,6 @@ async function finalize(reason) {
     session.count = r.count;
     session.stopReason = reason;
     await db.putSession(session);
-    afterRecording(session).catch(() => {});   // optional AI Monitor summary; never waited for, never blocks
   }
   await saveState(true);
   badge(false);

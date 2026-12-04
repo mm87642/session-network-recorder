@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import {
   redact, toHAR, toCurl, toFetch, toPython, toPythonScript, toCurlScript, toJSON, findDynamicValues, bodyKind,
 } from '../src/exporters.js';
-import { buildReport, ingestUrl } from '../src/reporter.js';
 
 const T0 = Date.UTC(2026, 0, 5, 10, 0, 0);
 const session = { id: 'sess-1', name: 'portal.example.com · test', startedAt: T0, endedAt: T0 + 60000, rootUrl: 'https://portal.example.com/login', stopReason: 'stopped', settings: { bodies: 'api' } };
@@ -114,62 +113,4 @@ test('cURL script and JSON export', () => {
   const json = toJSON(session, entries);
   assert.equal(json.entries.length, 5);
   assert.ok(!('key' in json.entries[1]));
-});
-
-test('AI Monitor report carries counts only: no path, query, header, cookie or body', () => {
-  const report = buildReport(session, entries, { includeHosts: true, version: '1.0.0' });
-  const text = JSON.stringify(report);
-  for (const leak of ['/api/login', '/api/claims', 'upload', 'USR-00012345', 'page=1', 'KEY123456789', TOKEN, 'COOKIESECRET',
-    'NEWCOOKIE', 'Hunter2', '482913', 'ops@example.com', 'after login', 'boom', 'accessToken', 'User-Agent']) {
-    assert.ok(!text.includes(leak), `report leaked ${leak}`);
-  }
-  assert.equal(report.schema, 'agent-telemetry/v1');
-  assert.deepEqual(report.events.map((e) => e.type), ['run_start', 'log_event', 'log_event', 'log_event', 'run_end']);
-  const hosts = report.events.filter((e) => e.event_key === 'host-summary');
-  assert.deepEqual(hosts.map((e) => e.fields.host), ['portal.example.com', 'files.example.net']);
-  assert.equal(hosts[1].items_failed, 1);
-  const summary = report.events.find((e) => e.event_key === 'recording-summary');
-  assert.deepEqual(summary.fields, { duration_s: '60', api_calls: '3', hosts: '2', markers: '1', pages: '1', bodies: 'api' });
-  assert.equal(summary.items_total, 3);
-  // Every key and value fits AI Monitor's ingest limits.
-  for (const e of report.events) {
-    assert.match(e.client_event_id, /^[A-Za-z0-9._:-]+$/);
-    for (const [k, v] of Object.entries(e.fields || {})) { assert.match(k, /^[a-z][a-z0-9_]*$/); assert.ok(v.length <= 128); }
-  }
-  const noHosts = JSON.stringify(buildReport(session, entries, { includeHosts: false }));
-  assert.ok(!noHosts.includes('example.com') && !noHosts.includes('example.net'));
-});
-
-test('odd host names never carry anything else', () => {
-  const odd = [{ kind: 'request', resourceType: 'XHR', url: 'not a url', status: 200 },
-    { kind: 'request', resourceType: 'XHR', url: 'https://user:pw@EXAMPLE.com:8443/x?y=1', status: 200 }];
-  const text = JSON.stringify(buildReport(session, odd, { includeHosts: true }));
-  assert.ok(text.includes('"host":"other"') && text.includes('"host":"example.com:8443"'));
-  assert.ok(!text.includes('pw') && !text.includes('user:'));
-});
-
-test('ingest address must be https', () => {
-  assert.equal(ingestUrl('https://ai-monitor.example.com/anything'), 'https://ai-monitor.example.com/v1/ingest');
-  assert.throws(() => ingestUrl('http://ai-monitor.example.com'));
-});
-
-test('send: posts the summary with the key; failures come back as a result, never an exception', async () => {
-  const { send } = await import('../src/reporter.js');
-  const report = buildReport(session, entries, { includeHosts: true });
-  const real = globalThis.fetch;
-  const calls = [];
-  try {
-    globalThis.fetch = async (url, init) => { calls.push({ url, init }); return new Response(JSON.stringify({ accepted: [], rejected: [] }), { status: 200 }); };
-    const ok = await send({ baseUrl: 'https://ai-monitor.example.com', apiKey: 'at_key' }, report);
-    assert.deepEqual([ok.ok, calls[0].url, calls[0].init.headers.authorization, calls[0].init.credentials],
-      [true, 'https://ai-monitor.example.com/v1/ingest', 'Bearer at_key', 'omit']);
-    assert.deepEqual(JSON.parse(calls[0].init.body), report);
-    globalThis.fetch = async () => new Response('', { status: 401 });
-    assert.deepEqual(await send({ baseUrl: 'https://x.example.com', apiKey: 'bad' }, report), { ok: false, status: 401, message: 'AI Monitor answered HTTP 401' });
-    globalThis.fetch = async () => { throw new TypeError('network down'); };
-    assert.equal((await send({ baseUrl: 'https://x.example.com', apiKey: 'k' }, report)).ok, false);
-    globalThis.fetch = async () => new Response(JSON.stringify({ rejected: [{ client_event_id: 'a' }] }), { status: 200 });
-    assert.equal((await send({ baseUrl: 'https://x.example.com', apiKey: 'k' }, report)).message, '1 event(s) were rejected');
-    assert.equal((await send({ baseUrl: 'http://x.example.com', apiKey: 'k' }, report)).ok, false);   // not https: never sent
-  } finally { globalThis.fetch = real; }
 });

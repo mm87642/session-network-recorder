@@ -89,8 +89,7 @@ async function openSession(id) {
   view.step = new Map(view.entries.filter(isRequest).map((e, i) => [e.key, i + 1]));
   $('name').value = session.name;
   const secs = Math.round(((session.endedAt || Date.now()) - session.startedAt) / 1000);
-  const report = session.report ? ` · AI Monitor: ${session.report.ok ? 'summary reported' : `not reported (${session.report.message})`}` : '';
-  $('meta').textContent = `${view.entries.filter(isRequest).length} requests · ${secs}s${session.endedAt ? '' : ' · still recording'}${report}`;
+  $('meta').textContent = `${view.entries.filter(isRequest).length} requests · ${secs}s${session.endedAt ? '' : ' · still recording'}`;
   document.title = `${session.name} · Session Network Recorder`;
   renderRows();
   renderDetail();

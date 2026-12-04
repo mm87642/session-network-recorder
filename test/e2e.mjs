@@ -1,5 +1,5 @@
-// End-to-end check in a real Chromium: load the extension, record a small site, read the
-// recording back, and send the summary to a fake AI Monitor.
+// End-to-end check in a real Chromium: load the extension, record a small site,
+// and read the recording back.
 //   CHROME_PATH=/path/to/chrome node test/e2e.mjs
 import http from 'node:http';
 import os from 'node:os';
@@ -41,22 +41,6 @@ const site = http.createServer((req, res) => {
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
 const siteUrl = `http://127.0.0.1:${site.address().port}/`;
 
-// --- a fake AI Monitor (plain http; the test relaxes the https rule for it) -----------------------
-const received = [];
-let monitorMode = 'ok';
-const monitor = http.createServer((req, res) => {
-  let body = '';
-  req.on('data', (d) => { body += d; });
-  req.on('end', () => {
-    if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }); res.end(); return; }
-    if (monitorMode === 'down') { res.writeHead(503); res.end(); return; }
-    received.push({ url: req.url, auth: req.headers.authorization, body: JSON.parse(body) });
-    res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ accepted: JSON.parse(body).events.map((e) => e.client_event_id), duplicates: [], rejected: [] }));
-  });
-});
-await new Promise((r) => monitor.listen(0, '127.0.0.1', r));
-
 // --- browser --------------------------------------------------------------------------------------
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'snr-e2e-'));
 const context = await chromium.launchPersistentContext(profile, {
@@ -84,8 +68,7 @@ try {
       ?? tabs.find((t) => t.id !== me.id).id;
   }, siteUrl);
 
-  async function record({ reporting }) {
-    await control.evaluate((r) => chrome.storage.local.set({ reporting: r }), reporting);
+  async function record() {
     let res = await send({ type: 'start', tabId: targetTabId, settings: { bodies: 'api', reloadOnStart: true } });
     assert.ok(res.ok && res.result.recording, `start failed: ${JSON.stringify(res)}`);
     await target.waitForLoadState('load');
@@ -101,8 +84,8 @@ try {
     return res.result.sessionId;
   }
 
-  // 1. Record with reporting off: everything is captured, nothing is sent.
-  const first = await record({ reporting: { enabled: false } });
+  // 1. Record: everything is captured.
+  const first = await record();
   const data = await control.evaluate(async (id) => {
     const db = await import('../src/db.js');
     return { session: await db.getSession(id), entries: await db.listEntries(id) };
@@ -130,7 +113,6 @@ try {
   assert.equal(form.postData, 'claim=42&otp=482913');
   assert.equal(form.body, 'got claim=42&otp=482913');
   assert.ok(reqs.every((e) => typeof e.durationMs === 'number'), 'every request has a duration');
-  assert.equal(received.length, 0, 'nothing sent while reporting is off');
   assert.equal((await send({ type: 'getState' })).result.recording, false);
 
   // 2. The recordings page shows it, finds the dynamic values, and builds the exports.
@@ -168,35 +150,19 @@ try {
     await page.waitForTimeout(400);
     assert.deepEqual(errors, [], `${p} has script errors`);
     await page.screenshot({ path: path.join(out, `${path.basename(p, '.html')}.png`) });
-    if (p.startsWith('options')) {
-      assert.match(await page.locator('#preview').textContent(), /recording-summary/);
-    }
     await page.close();
   }
 
-  // 4. Reporting switched on but AI Monitor unusable (refused address, then a server that is down):
-  //    recording works exactly the same, and the session says the summary was not reported.
-  //    (What a successful report contains is covered by the unit tests.)
-  const monitorUrl = `http://127.0.0.1:${monitor.address().port}`;
-  for (const [mode, baseUrl] of [['ok', monitorUrl], ['down', monitorUrl.replace('http:', 'https:')]]) {
-    monitorMode = mode;
-    const id = await record({ reporting: { enabled: true, baseUrl, apiKey: 'at_test_key', includeHosts: true } });
-    await control.waitForTimeout(1500);
-    const got = await control.evaluate(async (sid) => {
-      const db = await import('../src/db.js');
-      return { session: await db.getSession(sid), n: (await db.listEntries(sid)).filter((e) => e.kind === 'request').length };
-    }, id);
-    assert.ok(got.n >= 5 && got.session.endedAt, 'recorded normally while AI Monitor was unusable');
-    assert.equal(got.session.report.ok, false);
-  }
-  assert.equal(received.length, 0, 'a plain-http AI Monitor address is never contacted');
+  // 4. A second recording works after the first.
+  const again = await record();
+  assert.notEqual(again, first);
   console.log(`OK (${path.relative(repo, root) || 'repo root'}): ${reqs.length} requests recorded; exports and pages checked`);
 } catch (e) {
   failed = true;
   console.error(e);
 } finally {
   await context.close();
-  site.close(); monitor.close();
+  site.close();
   fs.rmSync(profile, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
