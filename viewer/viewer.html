@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recordings · Session Network Recorder</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="side-head">
+      <img src="../icons/icon32.png" width="20" height="20" alt="">
+      <strong>Recordings</strong>
+    </div>
+    <ul id="sessions"></ul>
+    <p id="noSessions" class="muted pad" hidden>No recordings yet. Open a site, click the extension icon and press Start.</p>
+    <div class="side-foot"><a href="../options/options.html" target="_blank">Settings</a><span class="muted">Stored on this computer only</span></div>
+  </aside>
+
+  <main id="main">
+    <div id="empty" class="muted pad" hidden>Pick a recording on the left.</div>
+
+    <div id="session" hidden>
+      <div class="titlebar">
+        <input id="name" type="text" aria-label="Recording name" maxlength="120">
+        <span id="meta" class="muted"></span>
+        <span class="spacer"></span>
+        <label class="check" title="Replace cookies, tokens, passwords and OTPs with *** in what you export or copy"><input type="checkbox" id="mask" checked> Mask secrets</label>
+        <select id="exportKind" aria-label="Export format">
+          <option value="python">Python script (requests)</option>
+          <option value="har">HAR file</option>
+          <option value="curl">cURL script</option>
+          <option value="json">JSON (everything)</option>
+        </select>
+        <button id="export" class="primary">Export</button>
+        <button id="delete" title="Delete this recording">Delete</button>
+      </div>
+
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Filter by URL, method, status, or text in the payload or response" aria-label="Filter">
+        <div class="chips" id="chips" role="group" aria-label="Type">
+          <button data-type="api" class="on">API</button>
+          <button data-type="doc">Pages</button>
+          <button data-type="ws">WebSocket</button>
+          <button data-type="other">Static</button>
+          <button data-type="all">All</button>
+        </div>
+        <span id="shown" class="muted"></span>
+      </div>
+
+      <div class="split">
+        <div class="table-wrap">
+          <table id="table">
+            <thead>
+              <tr>
+                <th class="c-sel"><input type="checkbox" id="selectAll" aria-label="Select all shown"></th>
+                <th class="c-n">#</th>
+                <th class="c-time">Time</th>
+                <th class="c-method">Method</th>
+                <th class="c-status">Status</th>
+                <th class="c-url">URL</th>
+                <th class="c-type">Type</th>
+                <th class="c-size">Size</th>
+                <th class="c-ms">ms</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p id="noRows" class="muted pad" hidden>Nothing matches. Try the “All” filter.</p>
+        </div>
+
+        <section id="detail" hidden>
+          <div class="detail-head">
+            <div id="dTitle" class="mono"></div>
+            <button id="dClose" aria-label="Close details">✕</button>
+          </div>
+          <div class="tabs" role="tablist">
+            <button data-tab="headers" class="on">Headers</button>
+            <button data-tab="payload">Payload</button>
+            <button data-tab="response">Response</button>
+            <button data-tab="code">Code</button>
+          </div>
+          <div id="dBody"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

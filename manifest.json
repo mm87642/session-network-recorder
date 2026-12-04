@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Session Network Recorder",
+  "short_name": "NetRecorder",
+  "version": "1.0.0",
+  "description": "Record every network call between Start and Stop, with request and response bodies. Export HAR, cURL or a Python script.",
+  "minimum_chrome_version": "125",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Session Network Recorder",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "permissions": ["debugger", "storage", "unlimitedStorage", "activeTab"],
+  "optional_host_permissions": ["https://*/*"],
+  "options_page": "options/options.html",
+  "commands": {
+    "toggle-recording": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Start or stop recording the current tab"
+    },
+    "add-marker": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Add a marker to the recording"
+    }
+  }
+}

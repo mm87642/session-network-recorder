@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Session Network Recorder</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon32.png" width="20" height="20" alt="">
+    <h1>Session Network Recorder</h1>
+  </header>
+
+  <main>
+    <section id="idle" hidden>
+      <p class="hint">Records every network call of this tab until you press Stop. Everything stays on this computer.</p>
+      <button id="start" class="primary big"><span class="dot"></span>Start recording</button>
+      <details id="options">
+        <summary>Options</summary>
+        <label class="row">Response bodies
+          <select id="bodies">
+            <option value="api">API calls and pages</option>
+            <option value="all">Everything (larger)</option>
+            <option value="none">None</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="reloadOnStart"> Reload the page when recording starts</label>
+        <label class="check"><input type="checkbox" id="followNewTabs"> Also record tabs this page opens</label>
+      </details>
+    </section>
+
+    <section id="active" hidden>
+      <div class="status"><span class="dot live"></span><span id="elapsed">00:00</span><span class="sep">·</span><span id="count">0</span> requests</div>
+      <form id="markerForm" class="marker">
+        <input id="markerLabel" type="text" maxlength="200" placeholder="Marker, e.g. after login" autocomplete="off">
+        <button type="submit" title="Add a marker to the recording">Mark</button>
+      </form>
+      <button id="stop" class="danger big"><span class="square"></span>Stop and open</button>
+    </section>
+
+    <p id="error" class="error" hidden></p>
+  </main>
+
+  <footer>
+    <a href="#" id="openViewer">Recordings</a>
+    <a href="#" id="openSettings">Settings</a>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
