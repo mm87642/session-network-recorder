@@ -16,6 +16,7 @@ const MAX_WS_FRAMES = 200;
 const MAX_WS_FRAME_CHARS = 4096;
 
 let rec = null;                 // the active recording, or null
+let addTabError = '';           // why the last "add this tab" failed, for the popup
 let counter = 0;                // insertion order, breaks ties between entries with the same time
 let queue = Promise.resolve();  // events are handled one at a time, in order
 const live = new Map();         // request key -> entry still in flight
@@ -94,7 +95,7 @@ async function start(tabId, chosen) {
     name: `${host || 'Recording'} · ${new Date(startedAt).toLocaleString()}`,
     startedAt, endedAt: null, rootUrl: tab.url || '', rootTitle: tab.title || '', count: 0, settings: s,
   };
-  rec = { sessionId: session.id, startedAt, rootTabId: tabId, tabs: new Set([tabId]), count: 0, markers: 0, settings: s, named: !!host };
+  rec = { sessionId: session.id, startedAt, rootTabId: tabId, tabs: new Set([tabId]), tabOrder: [tabId], count: 0, markers: 0, settings: s, named: !!host };
   counter = 0;
   try {
     await attachTab(tabId);
@@ -127,6 +128,7 @@ async function finalize(reason) {
   if (session) {
     session.endedAt = Date.now();
     session.count = r.count;
+    session.tabOrder = r.tabOrder || [];   // the order tabs joined: Tab 1 is the one recording started on
     session.stopReason = reason;
     await db.putSession(session);
   }
@@ -136,6 +138,36 @@ async function finalize(reason) {
 }
 
 const stop = (reason) => enqueue(() => finalize(reason));
+
+/** Add another tab (one the person chose) to the running recording. */
+async function addTab(tabId) {
+  addTabError = '';
+  try { await addTabNow(tabId); } catch (e) { addTabError = String(e?.message || e); }
+}
+
+async function addTabNow(tabId) {
+  if (!rec) throw new Error('No recording is running.');
+  if (rec.tabs.has(tabId)) return;
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.url && BLOCKED_URL.test(tab.url)) throw new Error('Chrome does not allow recording this page.');
+  rec.tabs.add(tabId);   // before attaching, so its first events are not dropped
+  try {
+    await attachTab(tabId);
+    if (!rec.tabOrder.includes(tabId)) rec.tabOrder.push(tabId);
+  } catch (e) {
+    rec.tabs.delete(tabId);
+    const msg = String(e?.message || e);
+    throw new Error(/already attached/i.test(msg)
+      ? 'Another debugger is attached to this tab. Close it and try again.'
+      : `Could not attach to this tab: ${msg}`);
+  }
+  const n = ++counter;
+  await db.putEntry({
+    key: `${rec.sessionId}|nav:${n}`, sessionId: rec.sessionId, id: `nav:${n}`, kind: 'nav',
+    n, t: Date.now(), tabId, label: tab.url || 'another tab', tabAdded: true,
+  });
+  await saveState(true);
+}
 
 async function addMarker(label) {
   if (!rec) return;
@@ -422,18 +454,23 @@ chrome.tabs.onCreated.addListener((tab) => {
   enqueue(async () => {
     if (!rec || !rec.settings.followNewTabs || tab.openerTabId == null || !rec.tabs.has(tab.openerTabId)) return;
     rec.tabs.add(tab.id);   // a window the recorded page opened (login pop-up, report in a new tab)
-    try { await attachTab(tab.id); saveState(); } catch { rec?.tabs.delete(tab.id); }
+    try {
+      await attachTab(tab.id);
+      if (!rec.tabOrder.includes(tab.id)) rec.tabOrder.push(tab.id);
+      saveState();
+    } catch { rec?.tabs.delete(tab.id); }
   });
 });
 
 // --- popup and keyboard shortcuts -------------------------------------------------------------
 
-async function state() {
+async function state(tabId) {
   await ready;
   const { lastSessionId } = await chrome.storage.session.get('lastSessionId');
   return {
     recording: !!rec, sessionId: rec?.sessionId || null, startedAt: rec?.startedAt || null,
     count: rec?.count || 0, markers: rec?.markers || 0, tabs: rec?.tabs.size || 0,
+    tabInRecording: tabId != null && !!rec?.tabs.has(tabId),
     settings: await settings(), lastSessionId: lastSessionId || null,
   };
 }
@@ -441,8 +478,9 @@ async function state() {
 async function handle(msg) {
   await ready;
   switch (msg?.type) {
-    case 'getState': return state();
-    case 'start': await start(msg.tabId, msg.settings); return state();
+    case 'getState': return state(msg.tabId);
+    case 'addTab': await enqueue(() => addTab(msg.tabId)); if (!rec?.tabs.has(msg.tabId)) throw new Error(addTabError || 'Could not add this tab.'); return state(msg.tabId);
+    case 'start': await start(msg.tabId, msg.settings); return state(msg.tabId);
     case 'stop': {
       const sessionId = await stop('stopped');
       if (sessionId) await chrome.storage.session.set({ lastSessionId: sessionId });

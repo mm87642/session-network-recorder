@@ -87,6 +87,9 @@ async function openSession(id) {
   view.entries = await db.listEntries(id);
   view.dynamic = findDynamicValues(view.entries);
   view.step = new Map(view.entries.filter(isRequest).map((e, i) => [e.key, i + 1]));
+  // Tabs are numbered in the order they joined the recording; shown only when there is more than one.
+  view.tabNo = new Map((session.tabOrder || []).map((tabId, i) => [tabId, i + 1]));
+  for (const e of view.entries) if (e.tabId != null && !view.tabNo.has(e.tabId)) view.tabNo.set(e.tabId, view.tabNo.size + 1);
   $('name').value = session.name;
   const secs = Math.round(((session.endedAt || Date.now()) - session.startedAt) / 1000);
   $('meta').textContent = `${view.entries.filter(isRequest).length} requests · ${secs}s${session.endedAt ? '' : ' · still recording'}`;
@@ -118,7 +121,8 @@ function renderRows() {
   const start = view.session.startedAt;
   const rows = view.shown.slice(0, MAX_ROWS).map((e) => {
     if (e.kind === 'marker') return h('tr', { class: 'marker' }, h('td', { colspan: view.open ? 6 : 9, text: `▸ ${e.label}  (${fmtOffset(e.t - start)})` }));
-    if (e.kind === 'nav') return h('tr', { class: 'nav' }, h('td', { colspan: view.open ? 6 : 9, text: `Page: ${e.label}`, title: e.label }));
+    const tab = view.tabNo.size > 1 && e.tabId != null ? `Tab ${view.tabNo.get(e.tabId)}` : '';
+    if (e.kind === 'nav') return h('tr', { class: 'nav' }, h('td', { colspan: view.open ? 6 : 9, text: `${e.tabAdded ? 'Tab added' : 'Page'}${tab ? ` (${tab})` : ''}: ${e.label}`, title: e.label }));
     let host = ''; let path = e.url;
     try { const u = new URL(e.url); host = u.host; path = `${u.pathname}${u.search}`; } catch { /* keep the raw url */ }
     const dyn = view.dynamic.get(e.key);
@@ -130,7 +134,7 @@ function renderRows() {
       h('td', { class: 'c-time', text: fmtOffset(e.t - start) }),
       h('td', { class: 'c-method', text: e.method }),
       h('td', { class: `c-status ${statusClass(e)}`, text: e.error ? 'failed' : (e.status ?? (e.unfinished ? 'pending' : '')), title: e.error || e.statusText || '' }),
-      h('td', { class: 'c-url', title: e.url }, path, h('span', { class: 'host', text: `  ${host}` }),
+      h('td', { class: 'c-url', title: e.url }, tab ? h('span', { class: 'tab', text: tab }) : null, path, h('span', { class: 'host', text: `  ${host}` }),
         dyn ? h('span', { class: 'dyn', text: `${dyn.length} dynamic`, title: 'Uses a value that came from an earlier response' }) : null),
       h('td', { class: 'c-type', text: e.resourceType }),
       h('td', { class: 'c-size', text: fmtSize(e.bodySize ?? e.encodedSize) }),
@@ -203,6 +207,7 @@ function renderDetail() {
       URL: e.url, Method: e.method,
       Status: e.error ? `failed: ${e.error}` : `${e.status ?? 'no response recorded'} ${e.statusText || ''}`.trim(),
       Type: `${e.resourceType}${e.mimeType ? ` · ${e.mimeType}` : ''}`,
+      ...(view.tabNo.size > 1 && e.tabId != null ? { Tab: `Tab ${view.tabNo.get(e.tabId)}` } : {}),
       ...(e.remoteAddress ? { 'Remote address': e.remoteAddress } : {}),
       ...(e.initiator?.url ? { 'Started by': e.initiator.url } : {}),
       ...(e.redirectedTo ? { 'Redirected to': e.redirectedTo } : {}),

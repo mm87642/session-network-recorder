@@ -32,6 +32,10 @@
 
     <section id="active" hidden>
       <div class="status"><span class="dot live"></span><span id="elapsed">00:00</span><span class="sep">·</span><span id="count">0</span> requests</div>
+      <div id="tabRow" class="tab-row">
+        <span id="tabNote" class="muted"></span>
+        <button id="addTab" hidden title="Also record the tab you are on now">Add this tab to the recording</button>
+      </div>
       <form id="markerForm" class="marker">
         <input id="markerLabel" type="text" maxlength="200" placeholder="Marker, e.g. after login" autocomplete="off">
         <button type="submit" title="Add a marker to the recording">Mark</button>

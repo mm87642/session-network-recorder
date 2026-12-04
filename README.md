@@ -33,6 +33,9 @@ Options (in the popup or under **Settings**):
 - **Reload the page when recording starts**, to capture the first page load too.
 - **Also record tabs this page opens**, for login pop-ups and reports that open in a new tab.
 
+To bring in a tab the recorded page did not open, switch to it, click the icon and press
+**Add this tab to the recording**. Its calls join the same recording, labelled Tab 2, Tab 3, ….
+
 ## Use the recording
 
 The recordings page lists the calls in order, with markers and page changes between them.
@@ -53,7 +56,7 @@ The Python script is a starting point, not a finished bot: it replays the calls 
 
 ## Limits
 
-- One recording at a time.
+- One recording at a time (it can cover several tabs).
 - Chrome's own pages (`chrome://`, the Web Store) cannot be recorded.
 - A tab opened by the recorded page is attached a moment after it opens, so its very first
   request can be missed.

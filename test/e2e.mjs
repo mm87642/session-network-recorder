@@ -153,9 +153,45 @@ try {
     await page.close();
   }
 
-  // 4. A second recording works after the first.
-  const again = await record();
-  assert.notEqual(again, first);
+  // 4. Several tabs in one recording: a tab the person adds, and a tab the recorded page opens.
+  let res = await send({ type: 'start', tabId: targetTabId, settings: { bodies: 'api', reloadOnStart: false, followNewTabs: true } });
+  assert.ok(res.ok && res.result.recording && res.result.tabs === 1 && res.result.tabInRecording, JSON.stringify(res));
+  const second = await context.newPage();
+  await second.goto(siteUrl);
+  const controlTabId = await control.evaluate(async () => (await chrome.tabs.getCurrent()).id);
+  const tabIds = () => control.evaluate(async () => (await chrome.tabs.query({})).map((t) => t.id));
+  const secondTabId = (await tabIds()).find((id) => id !== targetTabId && id !== controlTabId);
+  const runFlow = async (page) => {
+    await page.click('#go');
+    await page.waitForFunction(() => document.getElementById('log').textContent.startsWith('done'));
+    await page.evaluate(() => { document.getElementById('log').textContent = ''; });
+    await page.waitForTimeout(300);
+  };
+  await runFlow(second);                                   // not in the recording yet: must not be captured
+  assert.equal((await send({ type: 'getState', tabId: secondTabId })).result.tabInRecording, false);
+  res = await send({ type: 'addTab', tabId: secondTabId });
+  assert.ok(res.ok && res.result.tabs === 2 && res.result.tabInRecording, `addTab failed: ${JSON.stringify(res)}`);
+  await runFlow(second);                                   // now it is
+  const [opened] = await Promise.all([context.waitForEvent('page'), target.evaluate(() => { window.open('/'); })]);
+  await opened.waitForSelector('#go');
+  await opened.waitForTimeout(500);
+  await runFlow(opened);                                   // a tab the recorded page opened is followed by itself
+  const openedTabId = (await tabIds()).find((id) => ![targetTabId, controlTabId, secondTabId].includes(id));
+  assert.equal((await send({ type: 'getState', tabId: openedTabId })).result.tabs, 3);
+  res = await send({ type: 'stop' });
+  const multi = await control.evaluate(async (id) => (await (await import('../src/db.js')).listEntries(id)), res.result.sessionId);
+  const calls = (tab) => multi.filter((e) => e.kind === 'request' && e.tabId === tab && e.url.includes('/api/')).length;
+  assert.equal(calls(secondTabId), 4, 'the added tab is recorded only from the moment it was added');
+  assert.equal(calls(openedTabId), 4, 'the tab opened by the recorded page is recorded');
+  assert.equal(calls(targetTabId), 0);
+  assert.ok(multi.some((e) => e.kind === 'nav' && e.tabAdded && e.tabId === secondTabId), 'a "Tab added" row marks where it joined');
+  await control.goto(ext(`viewer/viewer.html?session=${res.result.sessionId}`));
+  await control.waitForSelector('#rows tr.req');
+  assert.equal(await control.locator('#rows .tab', { hasText: 'Tab 2' }).count(), 4, 'the added tab is Tab 2 (Tab 1 is where recording started)');
+  assert.equal(await control.locator('#rows .tab', { hasText: 'Tab 3' }).count(), 4, 'the opened tab is Tab 3');
+  assert.match(await control.locator('#rows tr.nav').first().innerText(), /Tab added/);
+  await control.screenshot({ path: path.join(out, 'viewer-tabs.png') });
+  await second.close(); await opened.close();
   console.log(`OK (${path.relative(repo, root) || 'repo root'}): ${reqs.length} requests recorded; exports and pages checked`);
 } catch (e) {
   failed = true;

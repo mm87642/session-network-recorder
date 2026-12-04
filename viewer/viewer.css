@@ -41,6 +41,7 @@ td.c-n, td.c-time, td.c-size, td.c-ms { font-variant-numeric: tabular-nums; colo
 td.c-size, td.c-ms { text-align: right; }
 .host { color: var(--muted); }
 .st-ok { color: var(--ok); } .st-redirect { color: var(--warn); } .st-bad { color: var(--danger); font-weight: 600; }
+.tab { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); font-size: 11px; color: var(--muted); }
 .dyn { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--mark); font-size: 11px; }
 
 #session.detail-open .c-time, #session.detail-open .c-type, #session.detail-open .c-size { display: none; }

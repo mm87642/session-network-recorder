@@ -86,7 +86,7 @@ try {
   });
   const shot = async (p, name) => {
     await p.waitForTimeout(500);   // let layout settle, or the capture can show a stale frame
-    await p.screenshot({ path: path.join(out, name) });
+    await p.screenshot({ path: path.join(out, name), animations: 'disabled' });
     console.log(`store/${name}`);
   };
   const step = async (label, button, done) => {
@@ -109,6 +109,8 @@ try {
   await popup.waitForSelector('#active:not([hidden])');
   await popup.fill('#markerLabel', 'Download the letter');
   await popup.evaluate(() => {
+    document.getElementById('addTab').hidden = true;
+    document.getElementById('tabNote').textContent = 'This tab is being recorded.';
     document.documentElement.style.cssText = 'height:100%;background:#eef1f5;display:grid;place-items:center';
     document.body.style.cssText = 'zoom:1.9;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.18);overflow:hidden';
   });
