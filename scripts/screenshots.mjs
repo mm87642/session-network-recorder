@@ -1,5 +1,5 @@
-// Makes the 1280x800 store screenshots in store/, by recording a made-up demo portal with the
-// public build in a real Chromium.   CHROME_PATH=/path/to/chromium node scripts/screenshots.mjs
+// Makes the 1280x800 store screenshots in store/, by recording a made-up demo portal in a
+// real Chromium.   CHROME_PATH=/path/to/chromium node scripts/screenshots.mjs
 import http from 'node:http';
 import os from 'node:os';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ext = path.join(repo, 'dist', 'public');
+const ext = path.join(repo, 'dist', 'extension');
 const out = path.join(repo, 'store');
 if (!fs.existsSync(ext)) throw new Error('Run `python3 scripts/build.py` first.');
 fs.mkdirSync(out, { recursive: true });

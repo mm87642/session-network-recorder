@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   redact, toHAR, toCurl, toFetch, toPython, toPythonScript, toCurlScript, toJSON, findDynamicValues, bodyKind,
 } from '../src/exporters.js';
-import { buildReport, ingestUrl } from '../internal/src/reporter.js';
+import { buildReport, ingestUrl } from '../src/reporter.js';
 
 const T0 = Date.UTC(2026, 0, 5, 10, 0, 0);
 const session = { id: 'sess-1', name: 'portal.example.com · test', startedAt: T0, endedAt: T0 + 60000, rootUrl: 'https://portal.example.com/login', stopReason: 'stopped', settings: { bodies: 'api' } };
@@ -154,7 +154,7 @@ test('ingest address must be https', () => {
 });
 
 test('send: posts the summary with the key; failures come back as a result, never an exception', async () => {
-  const { send } = await import('../internal/src/reporter.js');
+  const { send } = await import('../src/reporter.js');
   const report = buildReport(session, entries, { includeHosts: true });
   const real = globalThis.fetch;
   const calls = [];

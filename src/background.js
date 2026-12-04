@@ -3,7 +3,8 @@
 // It attaches Chrome's debugger to the tab (that is what shows the "started debugging this
 // browser" bar) and listens to the Network domain, because that is the only extension API that
 // gives request bodies, response bodies and the real cookie headers. Everything is written to
-// IndexedDB on this computer. The public build has no network code at all (see report-hook.js).
+// IndexedDB on this computer. The only thing that can leave it is the optional counts-only
+// summary to AI Monitor (report-hook.js, reporter.js), which is off until the person sets it up.
 
 import * as db from './db.js';
 import { afterRecording } from './report-hook.js';
@@ -130,7 +131,7 @@ async function finalize(reason) {
     session.count = r.count;
     session.stopReason = reason;
     await db.putSession(session);
-    afterRecording(session).catch(() => {});   // does nothing in the public build; never waited for
+    afterRecording(session).catch(() => {});   // optional AI Monitor summary; never waited for, never blocks
   }
   await saveState(true);
   badge(false);

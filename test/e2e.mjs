@@ -11,7 +11,6 @@ import { chromium } from 'playwright-core';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const root = path.resolve(repo, process.env.EXT_DIR || '.');   // the unpacked extension under test
-const hasReporting = fs.existsSync(path.join(root, 'src', 'reporter.js'));
 const out = path.join(repo, 'test', 'out');
 fs.mkdirSync(out, { recursive: true });
 
@@ -170,8 +169,7 @@ try {
     assert.deepEqual(errors, [], `${p} has script errors`);
     await page.screenshot({ path: path.join(out, `${path.basename(p, '.html')}.png`) });
     if (p.startsWith('options')) {
-      if (hasReporting) assert.match(await page.locator('#preview').textContent(), /recording-summary/);
-      else assert.ok(!(await page.content()).includes('AI Monitor'), 'the public build does not mention AI Monitor');
+      assert.match(await page.locator('#preview').textContent(), /recording-summary/);
     }
     await page.close();
   }
@@ -189,11 +187,10 @@ try {
       return { session: await db.getSession(sid), n: (await db.listEntries(sid)).filter((e) => e.kind === 'request').length };
     }, id);
     assert.ok(got.n >= 5 && got.session.endedAt, 'recorded normally while AI Monitor was unusable');
-    if (hasReporting) assert.equal(got.session.report.ok, false);
-    else assert.equal(got.session.report, undefined, 'the public build never tries to report, whatever is in storage');
+    assert.equal(got.session.report.ok, false);
   }
   assert.equal(received.length, 0, 'a plain-http AI Monitor address is never contacted');
-  console.log(`OK (${path.relative(repo, root) || 'repo root'}, ${hasReporting ? 'with' : 'no'} AI Monitor code): ${reqs.length} requests recorded; exports and pages checked`);
+  console.log(`OK (${path.relative(repo, root) || 'repo root'}): ${reqs.length} requests recorded; exports and pages checked`);
 } catch (e) {
   failed = true;
   console.error(e);

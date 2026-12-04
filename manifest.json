@@ -23,15 +23,27 @@
     "service_worker": "src/background.js",
     "type": "module"
   },
-  "permissions": ["debugger", "storage", "unlimitedStorage", "activeTab"],
+  "permissions": [
+    "debugger",
+    "storage",
+    "unlimitedStorage",
+    "activeTab"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
   "options_page": "options/options.html",
   "commands": {
     "toggle-recording": {
-      "suggested_key": { "default": "Alt+Shift+R" },
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
       "description": "Start or stop recording the current tab"
     },
     "add-marker": {
-      "suggested_key": { "default": "Alt+Shift+M" },
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
       "description": "Add a marker to the recording"
     }
   }

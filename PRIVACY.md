@@ -14,8 +14,17 @@ extension, deletes the data.
 
 ## What leaves your computer
 
-Nothing. The extension contains no code that sends data anywhere, and it asks for no access to
-any website beyond the tab you choose to record.
+Nothing, unless you turn on **Report a summary to AI Monitor** in Settings and enter an address and
+a key. In that case, after each recording, one summary is sent to that address only:
+
+- that a recording happened, when, and how long it took;
+- counts of requests, API calls, failures, pages and markers;
+- if you leave "Include host names" on: the host names called, each with a count, failures and
+  average response time.
+
+It never contains URL paths, query strings, headers, cookies, tokens, request payloads, response
+bodies, page titles or marker text. The key you enter is stored in your browser profile and sent
+only to the address you entered.
 
 ## What is not done
 
@@ -28,6 +37,7 @@ script the extension runs is inside the extension package.
   shows a "started debugging this browser" bar while recording.
 - **storage, unlimitedStorage:** to keep recordings on your computer.
 - **activeTab:** to start on the tab where you clicked the icon.
+- **Optional host access:** requested only for the AI Monitor address you type in Settings.
 
 ## Your responsibility
 

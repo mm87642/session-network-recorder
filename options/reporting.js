@@ -1,4 +1,4 @@
-// INTERNAL BUILD ONLY: the AI Monitor part of the Settings page.
+// The AI Monitor part of the Settings page.
 import { DEFAULT_REPORTING, buildReport, ingestUrl, send } from '../src/reporter.js';
 
 const $ = (id) => document.getElementById(id);
